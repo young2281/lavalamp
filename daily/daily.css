@@ -1,0 +1,557 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: #000000;
+  background-repeat: no-repeat;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  min-height: 100vh; /* 컨테이너가 화면 전체 높이를 차지하도록 보장 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+}
+
+.canvas {
+  flex: 1;
+  position: relative;
+  padding-top: 62.5%;
+  overflow: visible; /* 캔버스 내용이 넘치면 숨김 */
+}
+.canvas .square-canvas {
+  position: absolute;
+  top: 15%;  /* '<' 버튼(top: 30px)보다 살짝 아래 */
+  left: 15%; /* '<' 버튼(left: 30px)보다 오른쪽 */
+  width: 60%;
+  height: 70%;
+}
+/* --- 3. 달력으로 돌아가기 버튼 --- */
+#backToMonthlyBtn {
+  position: absolute; /* 화면 기준으로 위치 고정 */
+  top: 30px;
+  left: 30px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%; /* 원형으로 */
+  background-color: #1c1c1e;
+  color: white;
+  font-size: 1.5rem;
+  line-height: 40px; /* 아이콘 중앙 정렬 */
+  text-align: center;
+  padding: 0;
+  z-index: 100;
+  border: 1px solid #444;
+}
+/* --- 날짜 위치를 '<' 버튼 옆으로 이동 --- */
+#journalDate {
+  position: absolute;
+  top: 40px;  /* '<' 버튼(top: 30px)보다 살짝 아래 */
+  left: 100px; /* '<' 버튼(left: 30px)보다 오른쪽 */
+  color: #a0a0a5;
+  font-size: 1.7rem;
+}
+#backToMonthlyBtn:hover {
+  background-color: #333;
+}
+
+/* --- 4. '+' 버튼 (플로팅 액션 버튼 스타일) --- */
+#addEmotionBtn {
+  position: absolute;
+  bottom: 15px; /* 저널 영역 맨 아래 */
+  right: 15px; /* 오른쪽 */
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background-color: #333; /* 그라데이션으로 포인트 */
+  color: white;
+  font-size: 2rem;
+  line-height: 50px;
+  text-align: center;
+  padding: 0;
+  z-index: 50;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  border: none;
+}
+#addEmotionBtn:hover {
+  transform: scale(1.05);
+}
+
+
+.top {
+  position: absolute;
+  width: 28%;
+  height: 15.1%;
+  top: 0%;
+  left: 36%;
+  background: rgb(32, 32, 32);
+  clip-path: polygon(20% 0, 80% 0, 87% 100%, 12% 100%);
+  z-index: 4;
+}
+
+.base {
+  position: absolute;
+  width: 40%;
+  height: 25%;
+  top: 75%;
+  left: 30%;
+  z-index: 3;
+}
+.base .trapezoid:nth-of-type(1) {
+  position: absolute;
+  background: rgb(32, 32, 32);
+  width: 100%;
+  height: 75%;
+  top: 25%;
+  clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
+}
+.base .trapezoid:nth-of-type(2) {
+  position: absolute;
+  background: rgb(32, 32, 32);
+  width: 70%;
+  height: 30%;
+  left: 15%;
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+}
+
+.glass {
+  position: absolute;
+  width: 20%;
+  height: 60%;
+  left: 40%;
+  top: 15%;
+  /*background: linear-gradient(#201230, #3c1640);*/
+  z-index: 2;
+  transition: background 0.5s ease-in-out; /* 배경색이 부드럽게 변하도록 설정 */
+  /* --- 이 부분을 추가합니다 --- */
+  /* JS가 제어할 그라데이션 변수의 기본값을 설정합니다. */
+  --glass-background: linear-gradient(to top, rgba(57, 57, 57, 0.38), rgba(32, 32, 32, 0.61));
+  background: var(--glass-background); /* 변수를 배경으로 사용 */
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 1%;
+  /*background: linear-gradient(#201230, #3c1640);*/
+  left: -11.5%;
+  transform: rotate(3.5deg);
+  /*border-radius: 5% 5% 0% 30%;*/
+  background: var(--glass-background);
+}
+.glass::after {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 1%;
+  /*background: linear-gradient(#201230, #3c1640);*/
+  right: -11.5%;
+  transform: rotate(-3.5deg);
+  /*border-radius: 5% 5% 30% 0%;*/
+  background: var(--glass-background);
+}
+
+.glass-round {
+  position: absolute;
+  width: 40%;
+  height: 35%;
+  left: 30%;
+  top: 44%;
+  /*background: #3c1640;*/
+  border-radius: 45%;
+  z-index: 1;
+}
+
+.lava {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  filter: url("#goo");
+  /* --- JS가 제어할 색상 변수를 기본값으로 정의합니다. --- */
+  --color-1: #686868; /* 기본값: 핑크 */
+  --color-2: #393939; /* 기본값: 보라 */
+}
+.lava .blob-top {
+  position: absolute;
+  width: 90%;
+  height: 25%;
+  top: -15%;
+  left: 5%;
+  background: var(--color-2); /* background: #5f14a2; -> 변경 */
+  border-radius: 50%;
+}
+.lava .blob-drop:nth-of-type(1) {
+  position: absolute;
+  width: 70%;
+  height: 25%;
+  top: -15%;
+  left: 1%;
+  border-radius: 43% 45% 43% 44%;
+  animation: drop 10s ease-in-out infinite, colorDown 10s ease-in-out infinite;
+}
+.lava .blob-bounce {
+  position: absolute;
+  width: 32%;
+  height: 11%;
+  top: 90%;
+  right: 10%;
+  background: var(--color-1); /* background: #cd5492; -> 변경 */
+  border-radius: 50%;
+  animation: bounce 10s 6.25s ease-in-out infinite;
+}
+.lava .blob-rise {
+  position: absolute;
+  width: 65%;
+  height: 22%;
+  top: 90%;
+  right: 2%;
+  background: var(--color-1); /* background: #cd5492; -> 변경 */
+  border-radius: 50%;
+  animation: rise 10s 5s ease-in-out infinite, colorUp 10s 5s ease-in-out infinite;
+}
+.lava .blob-bottom {
+  position: absolute;
+  width: 120%;
+  height: 30%;
+  top: 85%;
+  left: -10%;
+  background: var(--color-1); /* background: #cd5492; -> 변경 */
+  border-radius: 50%;
+}
+
+@keyframes rise {
+  0% {
+    top: 90%;
+    height: 22%;
+    width: 65%;
+  }
+  30% {
+    height: 40%;
+  }
+  50% {
+    height: 22%;
+  }
+  100% {
+    top: -16%;
+    height: 22%;
+  }
+}
+@keyframes drop {
+  0% {
+    top: -15%;
+  }
+  30% {
+    height: 25%;
+  }
+  50% {
+    height: 30%;
+  }
+  70% {
+    height: 25%;
+  }
+  100% {
+    top: 90%;
+  }
+}
+@keyframes bounce {
+  0% { top: 90%; background: var(--color-1); }
+  50% {
+    top: 60%;
+    height: 13%;
+  }
+  60% { background: color-mix(in srgb, var(--color-1), var(--color-2)); }
+  70% { background: var(--color-1); height: 11%; }
+  100% {
+    top: 90%;
+  }
+}
+@keyframes colorDown {
+  0%, 30% { background: var(--color-2); }
+  70%, 100% { background: var(--color-1); }
+}
+@keyframes colorUp {
+  0%, 35% { background: var(--color-1); }
+  70%, 100% { background: var(--color-2); }
+}
+
+/* 오른쪽 컨트롤 UI 영역 */
+.journal {
+  flex: 1; /* 전체 공간의 1만큼 차지 */
+  max-width: 350px; /* 최대 너비 제한 */
+  display: flex;
+  flex-direction: column;
+  color: white; /* 글자색 추가 */
+  gap: 10px; /* 요소들 사이의 간격 추가 */
+}
+.journal button, .emotion-card button {
+  padding: 12px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 8px;
+  border: none;
+  background-color: #f0f0f0;
+  color: #1c1c1e;
+  /*transition: background-color 0.2s;*/
+}
+
+.journal button:hover, .emotion-card button:hover {
+  background-color: #dcdcdc;
+}
+
+/* 감정 기록 카드 스타일 */
+.emotion-card {
+  background: rgba(44, 44, 46, 0.7); /* 반투명 배경 */
+  backdrop-filter: blur(10px); /* 뒷배경 블러 처리 */
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 20px;
+  background-color: #1c1c1e;
+  border-radius: 10px;
+}
+
+.emotion-card h3 { text-align: center; margin-bottom: 5px; }
+.emotion-card label { font-size: 0.9em; color: #a0a0a5; }
+.emotion-card input[type="text"],
+.emotion-card textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #444;
+  background-color: #333;
+  color: white;
+  border-radius: 5px;
+  font-size: 1rem;
+}
+.emotion-card input[type="color"] { width: 100%; height: 40px; border: none; padding: 0; }
+
+/* 감정 리스트 스타일 */
+.emotion-list {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  flex-direction: column-reverse;
+}
+
+.emotion-item {
+  padding: 20px;
+  border-radius: 8px;
+  color: white;
+  font-size: 1em;
+  /*font-weight: bold;*/
+  cursor: pointer;
+  /*transition: transform 0.2s ease-in-out;*/
+  /*text-shadow: 1px 1px 3px rgba(0,0,0,0.4);*/
+}
+.sortable-ghost {
+  /* 레이아웃이 흔들리지 않도록 원본 아이템의 크기(여백, 패딩 등)는
+    유지하면서, 시각적으로만 다르게 보이게 하는 것이 중요합니다.
+  */
+  opacity: 0.4;
+  background: #555; /* 회색 배경 등으로 빈 공간임을 표시 */
+}
+
+/*.emotion-item:hover {*/
+/*  transform: scale(1.02);*/
+/*}*/
+
+/* daily.css */
+
+/*.sortable-fallback {*/
+/*  opacity: 0.5 !important;*/
+/*  !* background 속성 제거 또는 주석 처리 *!*/
+/*  !* background: #444 !important; *!*/
+/*  background-image: inherit !important; !* ★★★ 이 줄을 추가하세요 ★★★ *!*/
+/*  cursor: grabbing !important;*/
+/*  !*border-radius: 8px !important;*!*/
+/*  !*box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3) !important;*!*/
+/*  will-change: transform;*/
+/*}*/
+
+
+/* 아이템 하나를 감싸는 셸, 빛 효과의 기준점 */
+.emotion-item-shell {
+  position: relative;
+  width: 280px;
+  height: 60px;
+  margin: 10px auto;
+  transition: all 0.5s ease-in-out; /* 확장 애니메이션 */
+}
+
+/* 유리 표면 스타일 */
+.emotion-item-shell a {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 15px 15px rgba(0, 0, 0, 0.3);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 30px;
+  padding: 10px;
+  letter-spacing: 1px;
+  text-decoration: none;
+  overflow: hidden;
+  color: #fff;
+  font-weight: 500;
+  z-index: 1;
+  transition: 0.5s;
+  backdrop-filter: blur(15px);
+}
+
+/* 호버 시 텍스트 간격 */
+.emotion-item-shell:hover a {
+  letter-spacing: 3px;
+}
+
+/* 호버 시 빛나는 글레어 효과 */
+.emotion-item-shell a::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.15), transparent);
+  transform: skewX(45deg) translate(0);
+  transition: 0.5s;
+}
+.emotion-item-shell:hover a::before {
+  transform: skewX(45deg) translate(220px);
+}
+
+/* 호버 시 나타나는 배경 글로우 효과 (JS의 --emotion-glow-color 변수 사용) */
+.emotion-item-shell::before,
+.emotion-item-shell::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 10px;
+  background: var(--emotion-glow-color); /* JS에서 설정한 색상 사용 */
+  border-radius: 10px;
+  transition: 0.5s;
+  transition-delay: 0s;
+}
+.emotion-item-shell::before { bottom: -5px; }
+.emotion-item-shell::after { top: -5px; }
+
+.emotion-item-shell:hover::before,
+.emotion-item-shell:hover::after {
+  height: 50%;
+  width: 80%;
+  border-radius: 30px;
+  transition-delay: 0.3s;
+  box-shadow: 0 0 5px var(--emotion-glow-color), 0 0 15px var(--emotion-glow-color), 0 0 30px var(--emotion-glow-color);
+}
+
+
+/* 호버 시 나타나는 수정/삭제 버튼 */
+.actions {
+  position: absolute;
+  right: 20px;
+  display: flex;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.emotion-item-shell:hover .actions {
+  opacity: 1;
+}
+.actions button {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: white;
+  padding: 2px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.8em;
+}
+.actions button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* '수정' 상태 스타일 */
+.emotion-item-shell.editing {
+  height: 280px; /* 확장 시 높이 */
+  width: 320px; /* 확장 시 너비 */
+}
+.emotion-item-shell.editing a { /* 수정 중에는 호버 효과 일부 제거 */
+  letter-spacing: 1px;
+}
+.emotion-item-shell.editing .actions {
+  display: none; /* 수정 중에는 버튼 숨김 */
+}
+
+/* 확장 시 나타나는 편집 폼 */
+.edit-form-wrapper {
+  position: absolute;
+  top: 75px; /* 유리 버튼 아래부터 시작 */
+  left: 0;
+  width: 100%;
+  padding: 0 15px;
+  opacity: 0;
+  transition: opacity 0.3s ease 0.2s;
+  visibility: hidden;
+}
+.emotion-item-shell.editing .edit-form-wrapper {
+  opacity: 1;
+  visibility: visible;
+}
+.emotion-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.emotion-card-content label { font-size: 0.8rem; color: #ccc; }
+.emotion-card-content input,
+.emotion-card-content textarea {
+  width: 100%;
+  background-color: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: white;
+  padding: 8px;
+  border-radius: 5px;
+}
+.emotion-card-content input[type="color"] {
+  height: 35px;
+  padding: 0;
+}
+.form-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.form-buttons button {
+  flex: 1;
+  padding: 8px;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+}
+.save-edit-btn { background-color: rgba(204, 204, 204, 0.53); color: white; }
+.cancel-edit-btn { background-color: rgba(204, 204, 204, 0.53); color: white; }
+
+

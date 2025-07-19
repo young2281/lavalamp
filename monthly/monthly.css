@@ -1,0 +1,206 @@
+/* --- 1. 애니메이션을 위한 CSS 변수 등록 --- */
+@property --a {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
+}
+
+/* 기본 스타일 초기화 및 글꼴 설정 */
+body {
+    font-family: 'Pretendard', sans-serif;
+    display: flex;
+    justify-content: center;
+    /* 이 부분을 center에서 flex-start로 변경합니다. */
+    align-items: flex-start;
+    height: 100vh;
+    background-color: #000000;
+    margin: 0;
+    /* 내용이 길어지면 스크롤이 생기도록 padding을 추가하는 것이 좋습니다. */
+    padding: 20px 0;
+    box-sizing: border-box;
+}
+
+/* 달력 전체 컨테이너 */
+.calendar-container {
+    width: 90%;
+    max-width: 800px;
+    background-color: transparent;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    padding: 20px;
+}
+
+/* 달력 헤더 (월/년도, 이전/다음 버튼) */
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.calendar-header h1 {
+    font-size: 1.8em;
+    color: #e0e0e0;
+}
+
+.calendar-header button {
+    border: none;
+    background-color: transparent;
+    font-size: 2em;
+    cursor: pointer;
+    color: #e0e0e0;
+    transition: color 0.3s;
+}
+
+.calendar-header button:hover {
+    color: #e0e0e0;
+}
+
+/* 요일 (일 ~ 토) */
+.calendar-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    font-weight: bold;
+    text-align: center;
+    color: #999;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #333333;
+}
+
+/* 날짜가 표시될 그리드 */
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 15px; /* 날짜 셀 사이의 간격 */
+}
+
+/* 개별 날짜 셀 */
+.date-cell {
+    overflow: hidden; /* 빛나는 효과가 밖으로 나가지 않도록 함 */
+    position: relative;
+    aspect-ratio: 1; /* 정사각형 비율 유지 */
+    padding: 10px 5px;
+    text-align: left;
+    min-height: 100px;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+    cursor: pointer;
+
+    /* Glassmorphism 스타일 */
+    background: rgba(255, 255, 255, 0.05); /* 반투명 배경 */
+    backdrop-filter: blur(10px); /* 뒷 배경 흐림 효과 */
+    border: 1px solid rgba(255, 255, 255, 0.1);
+
+    /* 내부 컨텐츠 정렬 */
+    /*display: flex;*/
+    /*!*justify-content: center;*!*/
+    /*!*align-items: center;*!*/
+    /*color: #ededed;*/
+    /*font-size: 1.2em;*/
+}
+
+/* 날짜 셀의 비어있는 칸 */
+.date-cell.empty {
+    background: transparent;
+    backdrop-filter: none;
+    border-color: transparent;
+}
+
+/* 빛나는 테두리 효과를 위한 가상 요소 */
+.date-cell::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -10px; /* 셀보다 약간 크게 설정 */
+    border: solid 70px transparent; /* 테두리 두께 */
+
+    /* JavaScript가 설정할 그라데이션 변수 */
+    /*border-image: var(--hover-gradient) 1;*/
+
+    /* 그라데이션 배경의 크기를 2배로 늘려 움직일 공간을 확보 */
+    /*background-size: 200% 200%;*/
+
+    filter: blur(30px); /* 블러 효과로 빛나는 느낌 표현 */
+
+    /* 평소에는 숨겨져 있다가 hover 시 나타남 */
+    opacity: 0;
+    transition: opacity 0.4s ease-in-out;
+
+    /* 애니메이션 설정 */
+    /*animation: a 4s linear infinite;*/
+    /*animation-play-state: paused; !* 평소에는 애니메이션 정지 *!*/
+}
+
+/* 마우스를 올렸을 때(is-glowing 클래스가 추가됐을 때)의 스타일 */
+.date-cell.is-glowing::before {
+    opacity: 1; /* 빛나는 효과 보이기 */
+    /*filter: blur(30px) brightness(1.5);*/
+    /*animation-play-state: running; !* 애니메이션 재생 *!*/
+}
+
+/* ★★★ 신규 추가: 그라데이션과 애니메이션을 담당할 '::after' ★★★ */
+.date-cell::after {
+    content: '';
+    position: absolute;
+    z-index: -1.5; /* ::before 보다 한 칸 더 뒤에 위치 */
+    inset: -20%;
+
+    /* JavaScript가 설정할 그라데이션 변수 */
+    background: var(--hover-gradient, transparent);
+    /* ★★★ 이 부분을 추가합니다 ★★★ */
+    opacity: 0; /* 평소에는 투명하게 숨김 */
+    transition: opacity 0.5s ease-out; /* 부드럽게 나타나고 사라지도록 설정 */
+    background-size: 130% 130%;
+    filter: blur(40px);
+
+    /* 애니메이션 설정 */
+    animation:
+            a 12s cubic-bezier(0.3, 0.2, 0.4, 0.5) infinite alternate, /* 기존 회전 및 이동 */
+            b 13s cubic-bezier(0.2, 0.5, 0.4, 0.2) infinite alternate; /* 새로운 회전 및 이동 */
+    animation-play-state: paused;
+
+}
+
+/* 마우스를 올렸을 때 애니메이션 실행 */
+.date-cell.is-glowing::after {
+    opacity: 1; /* ★ 불투명하게 만들어 그라데이션을 보여줍니다. */
+    animation-play-state: running;
+}
+
+/* 그라데이션 회전 및 이동 애니메이션 (변경 없음) */
+@keyframes a {
+    to {
+        --a: 1turn;
+        background-position: 130% 130%;
+    }
+}
+@keyframes b {
+    to {
+        transform: rotate(-1turn); /* 반대 방향으로 회전 및 이동 */
+        background-position: 130% 130%;
+    }
+}
+
+.date-cell .day-number {
+    font-size: 0.9em;
+    font-weight: 500;
+    color: rgba(204, 204, 204, 0.53);
+}
+
+/* 다른 달의 날짜 (흐리게 처리) */
+.other-month {
+    color: #ccc;
+}
+
+/* 오늘 날짜 (특별하게 표시) */
+.today .day-number {
+    background-color: rgba(255, 255, 255, 0.7);
+    color: rgba(32, 32, 32, 0.61);
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
+}

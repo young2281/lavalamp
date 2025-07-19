@@ -1,0 +1,50 @@
+body {
+    background-color: #0f0f0f; /* 배경색 변경 */
+    color: white;
+    margin: 0;
+    padding: 0;
+    overflow: hidden; /* 스크롤바 제거 */
+}
+
+button {
+    padding: 15px 30px;
+    font-size: 16px;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid white;
+    color: white;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+}
+
+button:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* 2. 라바 램프 및 로그인 UI 스타일 추가 */
+.landing {
+    /* 캔버스가 이 요소를 기준으로 크기를 조절합니다. */
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+}
+
+.landing canvas {
+    /* 캔버스를 배경으로 깔고 블러 효과를 줍니다. */
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    filter: blur(20px);
+}
+
+.login-content {
+    /* 로그인 콘텐츠를 화면 중앙에 배치합니다. */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    flex-direction: column;
+    position: relative; /* 캔버스 위에 보이도록 설정 */
+    z-index: 1;
+}
