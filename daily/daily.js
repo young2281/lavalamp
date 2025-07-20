@@ -1,4 +1,4 @@
-import { getFirestore, doc, setDoc, getDoc, serverTimestamp, collection, addDoc, onSnapshot, updateDoc }
+import { getFirestore, doc, setDoc, getDoc, serverTimestamp, collection, addDoc, onSnapshot, updateDoc, deleteDoc }
     from "https://www.gstatic.com/firebasejs/11.7.1/firebase-firestore.js";
 import { onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
@@ -26,7 +26,7 @@ let currentJournalDate = '';
 let currentUserId = null;
 let emotionDataMap = new Map();
 
-// ★★★★★ 핵심 로직: 라바 램프 색상을 업데이트하는 함수 ★★★★★
+// 라바램프 ui 를 업데이트하는 함수
 function updateLavaColors(colors = []) {
     if (colors.length === 0) {
         // 저장된 색상이 없으면 기본 그라데이션으로 설정
@@ -37,8 +37,8 @@ function updateLavaColors(colors = []) {
     }
 
     // 1. 개별 블롭 색상 지정 (CSS 변수 업데이트)
-    lava.style.setProperty('--color-1', colors[0]);
-    lava.style.setProperty('--color-2', colors[colors.length - 1]);
+    lava.style.setProperty('--color-2', colors[0]);
+    lava.style.setProperty('--color-1', colors[colors.length - 1]);
 
     // 2. 배경 그라데이션 생성 및 적용
     let gradient = '';
@@ -49,16 +49,16 @@ function updateLavaColors(colors = []) {
         const lightTone = `color-mix(in srgb, ${singleColor}, #686868 70%)`;
         const darkTone = `color-mix(in srgb, ${singleColor}, #000000 20%)`;
         gradient = `linear-gradient(to top, ${lightTone}, ${singleColor}, ${darkTone})`;
-        lava.style.setProperty('--color-2', colors[0]);
-        lava.style.setProperty('--color-1', `color-mix(in srgb, ${colors[colors.length - 1]}, #ffffff 30%)`);
+        lava.style.setProperty('--color-1', colors[0]);
+        lava.style.setProperty('--color-2', `color-mix(in srgb, ${colors[colors.length - 1]}, #ffffff 30%)`);
 
     } else {
         const desaturatedColors = colors.map(color =>
             `color-mix(in srgb, ${color}, #393939 50%)` // 각 색상에 회색(gray)을 30% 섞음
-        );
+        ).reverse();
         const lavaColors = colors.map(color =>
             `color-mix(in srgb, ${color})` // 각 색상에 회색(gray)을 30% 섞음
-        );
+        ).reverse();
         lavaColor = `linear-gradient(to top, ${lavaColors.join(', ')})`;
         lava.style.setProperty('--lava-background', lavaColor);
         gradient = `linear-gradient(to top, ${desaturatedColors.join(', ')})`;
@@ -85,18 +85,23 @@ onAuthStateChanged(auth, async (user) => {
                 fallbackClass: "sortable-fallback",
                 fallbackOnBody: true,
 
-
-
                 onEnd: async function () {
-                    // 1. 화면의 새 순서대로 ID 목록을 만듭니다.
-                    const newIdOrder = Array.from(emotionList.querySelectorAll('.emotion-item'))
+                    // 1. 화면의 감정 목록 순으로 ID 순서 만들기
+                    const newIdOrder = Array.from(emotionList.querySelectorAll('.emotion-item-shell'))
                         .map(item => item.dataset.id);
 
-                    // 새 ID 순서에 맞춰 색상 배열을 다시 만듭니다.
+                    // ID 순서에 맞춰 ID에 대응하는 색상 순으로 배열을 다시 만듭니다.
                     const newColors = newIdOrder.map(id => emotionDataMap.get(id).color);
 
-                    // Firestore의 'color' 필드를 새 순서로 업데이트합니다.
+                    // Firestore의 'colors' 필드를 새 순서로 업데이트, emotionOrder에 위에서 만든 newInOrder 대입
                     const journalDocRef = doc(db, "users", currentUserId, "journals", currentJournalDate);
+                    // ▼▼▼ 콘솔 추가 ▼▼▼
+                    console.log("============= 드래그 앤 드롭 ==============");
+                    console.log("새로 정렬된 ID 순서 (emotionOrder):", newIdOrder);
+                    console.log("새로 정렬된 색상 순서 (colors):", newColors);
+                    console.log("========================================");
+                    // ▲▲▲ 콘솔 추가 ▲▲▲
+
                     await setDoc(journalDocRef, {
                         colors: newColors, // 라바 램프 UI를 위해 색상 순서도 계속 저장합니다.
                         emotionOrder: newIdOrder // 데이터 정렬의 기준이 될 ID 순서를 저장합니다.
@@ -130,6 +135,13 @@ async function listenForEmotions(date) {
     const savedOrder = journalDocSnap.data()?.emotionOrder || []; // 저장된 ID 순서
     const savedColors = journalDocSnap.data()?.colors || [];     // 저장된 색상 순서
 
+    // ▼▼▼ 콘솔 추가 ▼▼▼
+    console.log("=============== 페이지 로드 ===============");
+    console.log("Firestore에서 불러온 ID 순서 (emotionOrder):", savedOrder);
+    console.log("Firestore에서 불러온 색상 순서 (colors):", savedColors);
+    console.log("========================================");
+    // ▲▲▲ 콘솔 추가 ▲▲▲
+
     // 2. 가져온 색상 정보로 라바 램프 UI를 즉시 업데이트합니다. (새로고침 문제 해결!)
     updateLavaColors(savedColors);
 
@@ -161,18 +173,26 @@ async function listenForEmotions(date) {
     });
 }
 
+// '달력으로 돌아가기' 버튼
+backToMonthlyBtn.addEventListener('click', () => {
+    window.location.href = "../monthly/monthly.html";
+});
 
-// --- 나머지 코드는 이전과 동일하게 유지 ---
 
-// '감정 기록' 버튼 클릭
+// '+' 버튼 클릭 시: 새 감정 기록을 위한 '공용' 카드를 엽니다.
 addEmotionBtn.addEventListener('click', () => {
+    // 이전에 정의된 openNewCard() 함수를 호출합니다.
+    // 이 함수는 폼을 초기화하고 화면에 표시합니다.
     openNewCard();
 });
-// '취소' 버튼 클릭
+
+// (공용 카드 안의) '취소' 버튼 클릭
 cancelEmotionBtn.addEventListener('click', () => {
+    // 이전에 정의된 closeAndResetCard() 함수를 호출합니다.
     closeAndResetCard();
 });
-// '저장' 또는 '수정' 버튼 클릭
+
+// (공용 카드 안의) '저장' 버튼 클릭: '새 감정 추가' 기능만 수행합니다.
 saveEmotionBtn.addEventListener('click', async () => {
     const color = emotionColorPicker.value;
     const title = emotionTitleInput.value.trim();
@@ -183,30 +203,41 @@ saveEmotionBtn.addEventListener('click', async () => {
         return;
     }
 
-    const emotionData = { color, title, text };
-    const editingId = emotionCard.dataset.editingId;
+    const emotionData = { color, title, text, createdAt: serverTimestamp() };
+
     try {
-        if (editingId) {
-            const docRef = doc(db, "users", currentUserId, "journals", currentJournalDate, "emotions", editingId);
-            await updateDoc(docRef, emotionData);
-            alert("감정이 수정되었습니다.");
-        } else {
-            emotionData.createdAt = serverTimestamp();
-            const collectionRef = collection(db, "users", currentUserId, "journals", currentJournalDate, "emotions");
-            await addDoc(collectionRef, emotionData);
-            alert("감정이 기록되었습니다.");
-        }
-        closeAndResetCard();
+        const journalDocRef = doc(db, "users", currentUserId, "journals", currentJournalDate);
+        const collectionRef = collection(db, "users", currentUserId, "journals", currentJournalDate, "emotions");
+
+        // 새 문서를 'emotions' 컬렉션에 추가
+        const newDocRef = await addDoc(collectionRef, emotionData);
+        alert("감정이 기록되었습니다.");
+
+        // journals 문서의 emotionOrder와 colors 배열 업데이트
+        const journalDocSnap = await getDoc(journalDocRef);
+        const currentOrder = journalDocSnap.data()?.emotionOrder || [];
+        const currentColors = journalDocSnap.data()?.colors || [];
+
+        const newOrder = [...currentOrder, newDocRef.id];
+        const newColors = [...currentColors, color];
+
+        await setDoc(journalDocRef, {
+            emotionOrder: newOrder,
+            colors: newColors
+        }, { merge: true });
+
+        // 라바 램프 UI 즉시 업데이트
+        updateLavaColors(newColors);
+        closeAndResetCard(); // 카드 닫기
+
     } catch (e) {
-        console.error("저장/수정 실패:", e);
+        console.error("저장 실패:", e);
         alert("작업에 실패했습니다.");
     }
 });
-// '달력으로 돌아가기' 버튼
-backToMonthlyBtn.addEventListener('click', () => {
-    window.location.href = "../monthly/monthly.html";
-});
-// 새 감정 기록 카드를 여는 함수
+
+
+// 새 감정 기록 카드를 여는 함수 (기존과 동일)
 function openNewCard() {
     delete emotionCard.dataset.editingId;
     emotionTitleInput.value = '';
@@ -216,39 +247,128 @@ function openNewCard() {
     emotionCard.style.display = 'flex';
     addEmotionBtn.style.display = 'none';
 }
-// 감정 기록 카드를 닫고 초기화하는 함수
+
+// 감정 기록 카드를 닫고 초기화하는 함수 (기존과 동일)
 function closeAndResetCard() {
     emotionCard.style.display = 'none';
     addEmotionBtn.style.display = 'block';
     delete emotionCard.dataset.editingId;
 }
+
 // 개별 감정 항목을 UI에 그리는 함수
 function renderEmotionItem(id, data) {
     const emotionList = document.getElementById('emotionList');
 
 
-    const item = document.createElement('div');
-    item.classList.add('emotion-item');
-    item.textContent = data.title;
-    item.dataset.id = id;
 
-    const lightColor = `${data.color}E6`;
-    const darkColor = `${data.color}99`;
-    item.style.background = `linear-gradient(135deg, ${lightColor}, ${darkColor})`;
+    // 1. 아이템 전체를 감싸는 셸(Shell) 생성
+    const shell = document.createElement('div');
+    shell.className = 'emotion-item-shell';
+    shell.dataset.id = id;
+    // 동적 색상 적용을 위해 CSS 변수 설정
+    shell.style.setProperty('--emotion-glow-color', data.color);
 
-    item.addEventListener('click', async () => {
-        const docRef = doc(db, "users", currentUserId, "journals", currentJournalDate, "emotions", id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            const emotionData = docSnap.data();
-            emotionCard.dataset.editingId = id;
-            emotionTitleInput.value = emotionData.title;
-            emotionTextInput.value = emotionData.text;
-            emotionColorPicker.value = emotionData.color;
-            saveEmotionBtn.textContent = '수정 완료';
-            emotionCard.style.display = 'flex';
-            addEmotionBtn.style.display = 'none';
-        }
-    });
-    emotionList.appendChild(item);
+    // 2. 유리 표면(a 태그) 생성
+    const glassLink = document.createElement('a');
+    glassLink.href = '#';
+
+    // 3. 유리 표면 위 텍스트
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'emotion-title-text';
+    titleSpan.textContent = data.title;
+
+    // 4. 숨겨진 액션 버튼 (수정, 삭제) 컨테이너
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'actions';
+
+    // const editBtn = document.createElement('button');
+    // editBtn.className = 'edit-btn';
+    // editBtn.textContent = '수정';
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'delete-btn';
+    deleteBtn.textContent = '삭제';
+
+    actionsDiv.append(deleteBtn);
+
+    // 5. 확장될 편집 폼 영역
+    const editFormWrapper = document.createElement('div');
+    editFormWrapper.className = 'edit-form-wrapper';
+    editFormWrapper.innerHTML = `
+    <div class="emotion-card-content">
+        <label>감정 색상:</label>
+        <input type="color" class="form-color" value="${data.color}">
+        <label>감정:</label>
+        <input type="text" class="form-title" value="${data.title}">
+        <label>내용:</label>
+        <textarea class="form-text" rows="4">${data.text}</textarea>
+        <div class="form-buttons">
+            <button class="save-edit-btn">저장</button>
+            <button class="cancel-edit-btn">취소</button>
+            <button class="ai-btn">Ai talk</button>
+        </div>
+    </div>
+`;
+
+    // 6. 모든 요소를 조립
+    glassLink.append(titleSpan, actionsDiv);
+    shell.append(glassLink, editFormWrapper);
+
+    // 7. 최종적으로 목록에 추가
+    emotionList.appendChild(shell);
 }
+
+// emotionList 전체에 클릭 이벤트 리스너를 추가합니다.
+emotionList.addEventListener('click', async (e) => {
+    // a 태그의 기본 동작(페이지 상단으로 이동 등)을 막습니다.
+    e.preventDefault();
+
+    // 클릭된 요소에서 가장 가까운 .emotion-item-shell을 찾습니다.
+    const shell = e.target.closest('.emotion-item-shell');
+    if (!shell) return; // 아이템 외부를 클릭했다면 아무것도 하지 않음
+
+    const emotionId = shell.dataset.id;
+    const docRef = doc(db, "users", currentUserId, "journals", currentJournalDate, "emotions", emotionId);
+
+    // --- 1. '삭제' 버튼을 클릭한 경우 ---
+    if (e.target.classList.contains('delete-btn')) {
+        if (confirm('정말 이 감정을 삭제하시겠습니까?')) {
+            await deleteDoc(docRef);
+        }
+        return; // 삭제 후에는 수정 모드로 넘어가지 않도록 여기서 종료
+    }
+
+    // --- 2. '수정 폼 내부의 저장' 버튼을 클릭한 경우 ---
+    if (e.target.classList.contains('save-edit-btn')) {
+        const color = shell.querySelector('.form-color').value;
+        const title = shell.querySelector('.form-title').value.trim();
+        const text = shell.querySelector('.form-text').value.trim();
+
+        if (!title) {
+            alert('감정 제목을 입력해주세요.');
+            return;
+        }
+        await updateDoc(docRef, { color, title, text });
+        shell.classList.remove('editing'); // 수정 완료 후 폼 닫기
+        // ★★★ 모든 아이템 다시 표시
+        document.querySelectorAll('.emotion-list-item').forEach(item => {
+            item.classList.remove('is-hidden-by-sibling');
+        });
+        return;
+    }
+
+    // --- 3. '수정 폼 내부의 취소' 버튼을 클릭한 경우 ---
+    if (e.target.classList.contains('cancel-edit-btn')) {
+        shell.classList.remove('editing'); // 폼 닫기
+        return;
+    }
+
+    // --- 4. 그 외 아이템 영역을 클릭한 경우 (수정 화면 토글) ---
+    // 이미 열려있는 다른 카드가 있다면 닫아줍니다.
+    document.querySelectorAll('.emotion-item-shell.editing').forEach(item => {
+        if (item !== shell) item.classList.remove('editing');
+    });
+    // 현재 클릭한 카드의 수정 모드를 토글(열고 닫기)합니다.
+    shell.classList.toggle('editing');
+});
+

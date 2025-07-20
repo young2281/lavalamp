@@ -346,7 +346,7 @@ body {
   margin-top: 10px;
   display: flex;
   gap: 10px;
-  flex-direction: column-reverse;
+  flex-direction: column;
 }
 
 .emotion-item {
@@ -389,14 +389,23 @@ body {
 .emotion-item-shell {
   position: relative;
   width: 280px;
-  height: 60px;
+  height: 30px;
   margin: 10px auto;
   transition: all 0.5s ease-in-out; /* 확장 애니메이션 */
+
+  /* Glass 효과를 a 태그에서 이곳으로 이동 */
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 15px 15px rgba(0, 0, 0, 0.3);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 30px;
+  backdrop-filter: blur(35px);
 }
+
 
 /* 유리 표면 스타일 */
 .emotion-item-shell a {
-  position: absolute;
+  position: relative;
   top: 0;
   left: 0;
   width: 100%;
@@ -404,28 +413,34 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: 0 15px 15px rgba(0, 0, 0, 0.3);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 30px;
   padding: 10px;
-  letter-spacing: 1px;
   text-decoration: none;
   overflow: hidden;
   color: #fff;
-  font-weight: 500;
+  font-weight: 300;
   z-index: 1;
-  transition: 0.5s;
-  backdrop-filter: blur(15px);
+  transition: letter-spacing 0.5s;
 }
 
-/* 호버 시 텍스트 간격 */
-.emotion-item-shell:hover a {
+/* 수정 모드가 아닐 때만 호버 효과 적용 */
+.emotion-item-shell:not(.editing):hover a {
   letter-spacing: 3px;
 }
 
-/* 호버 시 빛나는 글레어 효과 */
+.emotion-item-shell:not(.editing):hover a::before {
+  transform: skewX(45deg) translate(220px);
+}
+
+.emotion-item-shell:not(.editing):hover::before,
+.emotion-item-shell:not(.editing):hover::after {
+  height: 50%;
+  width: 80%;
+  border-radius: 30px;
+  transition-delay: 0.3s;
+  box-shadow: 0 0 5px var(--emotion-glow-color), 0 0 15px var(--emotion-glow-color), 0 0 30px var(--emotion-glow-color);
+}
+
+/* 글레어 효과 */
 .emotion-item-shell a::before {
   content: "";
   position: absolute;
@@ -437,11 +452,8 @@ body {
   transform: skewX(45deg) translate(0);
   transition: 0.5s;
 }
-.emotion-item-shell:hover a::before {
-  transform: skewX(45deg) translate(220px);
-}
 
-/* 호버 시 나타나는 배경 글로우 효과 (JS의 --emotion-glow-color 변수 사용) */
+/* 글로우 효과 (z-index 추가) */
 .emotion-item-shell::before,
 .emotion-item-shell::after {
   content: "";
@@ -450,28 +462,20 @@ body {
   transform: translateX(-50%);
   width: 30px;
   height: 10px;
-  background: var(--emotion-glow-color); /* JS에서 설정한 색상 사용 */
+  background: var(--emotion-glow-color);
   border-radius: 10px;
   transition: 0.5s;
   transition-delay: 0s;
+  z-index: 1; /* 유리 표면(a)보다 아래에 위치 */
 }
 .emotion-item-shell::before { bottom: -5px; }
 .emotion-item-shell::after { top: -5px; }
 
-.emotion-item-shell:hover::before,
-.emotion-item-shell:hover::after {
-  height: 50%;
-  width: 80%;
-  border-radius: 30px;
-  transition-delay: 0.3s;
-  box-shadow: 0 0 5px var(--emotion-glow-color), 0 0 15px var(--emotion-glow-color), 0 0 30px var(--emotion-glow-color);
-}
-
-
 /* 호버 시 나타나는 수정/삭제 버튼 */
 .actions {
-  position: absolute;
-  right: 20px;
+  position: relative;
+  right: 5px;
+  left: 10px;
   display: flex;
   gap: 10px;
   opacity: 0;
@@ -495,11 +499,14 @@ body {
 
 /* '수정' 상태 스타일 */
 .emotion-item-shell.editing {
-  height: 280px; /* 확장 시 높이 */
+  height: 300px; /* 확장 시 높이 */
   width: 320px; /* 확장 시 너비 */
+  overflow-y: auto;
 }
 .emotion-item-shell.editing a { /* 수정 중에는 호버 효과 일부 제거 */
   letter-spacing: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 .emotion-item-shell.editing .actions {
   display: none; /* 수정 중에는 버튼 숨김 */
@@ -508,13 +515,29 @@ body {
 /* 확장 시 나타나는 편집 폼 */
 .edit-form-wrapper {
   position: absolute;
-  top: 75px; /* 유리 버튼 아래부터 시작 */
+  top: 5px; /* 유리 버튼 아래부터 시작 */
   left: 0;
   width: 100%;
   padding: 0 15px;
   opacity: 0;
   transition: opacity 0.3s ease 0.2s;
   visibility: hidden;
+  overflow-y: auto; /* ★★★ 내용이 넘치면 세로 스크롤 자동 생성 */
+}
+ /*(선택) 스크롤바 디자인 - 다크 모드에 어울리게 */
+.edit-form-wrapper::-webkit-scrollbar {
+  width: 8px;
+  background-color: transparent;
+}
+.edit-form-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+.edit-form-wrapper::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+.edit-form-wrapper::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.4);
 }
 .emotion-item-shell.editing .edit-form-wrapper {
   opacity: 1;
@@ -554,4 +577,13 @@ body {
 .save-edit-btn { background-color: rgba(204, 204, 204, 0.53); color: white; }
 .cancel-edit-btn { background-color: rgba(204, 204, 204, 0.53); color: white; }
 
+.emotion-list-item.is-hidden-by-sibling {
+  opacity: 0;
+  pointer-events: none; /* 클릭 방지 */
+  max-height: 0 !important; /* 높이를 0으로 만들어 공간 차지 않도록 함 */
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  transition: all 0.4s ease;
+}
 
