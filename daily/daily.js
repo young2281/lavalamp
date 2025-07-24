@@ -49,8 +49,8 @@ function updateLavaColors(colors = []) {
         const lightTone = `color-mix(in srgb, ${singleColor}, #686868 70%)`;
         const darkTone = `color-mix(in srgb, ${singleColor}, #000000 20%)`;
         gradient = `linear-gradient(to top, ${lightTone}, ${singleColor}, ${darkTone})`;
-        lava.style.setProperty('--color-1', colors[0]);
-        lava.style.setProperty('--color-2', `color-mix(in srgb, ${colors[colors.length - 1]}, #ffffff 30%)`);
+        lava.style.setProperty('--color-2', colors[0]);
+        lava.style.setProperty('--color-1', `color-mix(in srgb, ${colors[colors.length - 1]}, #ffffff 30%)`);
 
     } else {
         const desaturatedColors = colors.map(color =>
@@ -191,6 +191,9 @@ cancelEmotionBtn.addEventListener('click', () => {
     // 이전에 정의된 closeAndResetCard() 함수를 호출합니다.
     closeAndResetCard();
 });
+chatWithEmotionBtn.addEventListener('click', () => {
+    requestAiChat();
+})
 
 // (공용 카드 안의) '저장' 버튼 클릭: '새 감정 추가' 기능만 수행합니다.
 saveEmotionBtn.addEventListener('click', async () => {
@@ -259,116 +262,195 @@ function closeAndResetCard() {
 function renderEmotionItem(id, data) {
     const emotionList = document.getElementById('emotionList');
 
+    // ★★★ 1. 부모 역할을 할 li 요소를 생성합니다.
+    const listItem = document.createElement('li');
+    listItem.className = 'emotion-list-item';
 
-
-    // 1. 아이템 전체를 감싸는 셸(Shell) 생성
+    // 2. 아이템 전체를 감싸는 셸(Shell) 생성 (기존과 동일)
     const shell = document.createElement('div');
     shell.className = 'emotion-item-shell';
     shell.dataset.id = id;
-    // 동적 색상 적용을 위해 CSS 변수 설정
     shell.style.setProperty('--emotion-glow-color', data.color);
 
-    // 2. 유리 표면(a 태그) 생성
+    // 3. 유리 표면(a 태그) 생성 (기존과 동일)
     const glassLink = document.createElement('a');
     glassLink.href = '#';
 
-    // 3. 유리 표면 위 텍스트
+    // ... (이하 shell 내부 요소들: titleSpan, actionsDiv, editFormWrapper 등은 기존 코드와 동일)
     const titleSpan = document.createElement('span');
     titleSpan.className = 'emotion-title-text';
     titleSpan.textContent = data.title;
 
-    // 4. 숨겨진 액션 버튼 (수정, 삭제) 컨테이너
-    const actionsDiv = document.createElement('div');
-    actionsDiv.className = 'actions';
-
-    // const editBtn = document.createElement('button');
-    // editBtn.className = 'edit-btn';
-    // editBtn.textContent = '수정';
-
     const deleteBtn = document.createElement('button');
-    deleteBtn.className = 'delete-btn';
-    deleteBtn.textContent = '삭제';
+    deleteBtn.className = 'delete-btn-external'; // 새로운 클래스 이름 부여
+    // 아이콘(SVG)으로 내용 변경
+    deleteBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
+    // 중요: 접근성을 위해 스크린 리더 사용자에게 버튼의 용도를 알려줍니다.
+    deleteBtn.setAttribute('aria-label', '삭제');
 
-    actionsDiv.append(deleteBtn);
-
-    // 5. 확장될 편집 폼 영역
     const editFormWrapper = document.createElement('div');
     editFormWrapper.className = 'edit-form-wrapper';
     editFormWrapper.innerHTML = `
     <div class="emotion-card-content">
-        <label>감정 색상:</label>
+        
+        <label for="emotionColorPicker">감정 색상:</label>
         <input type="color" class="form-color" value="${data.color}">
-        <label>감정:</label>
+
+        <label for="emotionTitleInput">감정:</label>
         <input type="text" class="form-title" value="${data.title}">
-        <label>내용:</label>
+
+        <label for="emotionTextInput">내용:</label>
         <textarea class="form-text" rows="4">${data.text}</textarea>
+        
+        <button class="ai-btn">ai와 대화하기 🤖</button>
         <div class="form-buttons">
             <button class="save-edit-btn">저장</button>
             <button class="cancel-edit-btn">취소</button>
-            <button class="ai-btn">Ai talk</button>
         </div>
     </div>
-`;
+    `;
 
-    // 6. 모든 요소를 조립
-    glassLink.append(titleSpan, actionsDiv);
+
+    // 4. 모든 요소를 조립 (기존과 동일)
+    glassLink.append(titleSpan);
     shell.append(glassLink, editFormWrapper);
 
-    // 7. 최종적으로 목록에 추가
-    emotionList.appendChild(shell);
+    // ★★★ 5. shell을 listItem에 먼저 추가합니다.
+    listItem.append(shell, deleteBtn);
+    // ★★★ 이 로그를 확인하세요 ★★★
+    console.log("생성된 listItem:", listItem);
+    console.log(`'${data.title}' 아이템의 자식 노드 개수:`, listItem.childNodes.length);
+    console.log("------------------------------------");
+
+    // ★★★ 6. 최종적으로 완성된 listItem을 목록에 추가합니다.
+    emotionList.appendChild(listItem);
 }
 
-// emotionList 전체에 클릭 이벤트 리스너를 추가합니다.
+
 emotionList.addEventListener('click', async (e) => {
-    // a 태그의 기본 동작(페이지 상단으로 이동 등)을 막습니다.
     e.preventDefault();
 
-    // 클릭된 요소에서 가장 가까운 .emotion-item-shell을 찾습니다.
     const shell = e.target.closest('.emotion-item-shell');
-    if (!shell) return; // 아이템 외부를 클릭했다면 아무것도 하지 않음
+    if (!shell) return;
 
     const emotionId = shell.dataset.id;
     const docRef = doc(db, "users", currentUserId, "journals", currentJournalDate, "emotions", emotionId);
 
-    // --- 1. '삭제' 버튼을 클릭한 경우 ---
+    // --- '삭제' 버튼 클릭 시 ---
     if (e.target.classList.contains('delete-btn')) {
         if (confirm('정말 이 감정을 삭제하시겠습니까?')) {
             await deleteDoc(docRef);
         }
-        return; // 삭제 후에는 수정 모드로 넘어가지 않도록 여기서 종료
+        return;
     }
 
-    // --- 2. '수정 폼 내부의 저장' 버튼을 클릭한 경우 ---
+    // --- '저장' 버튼 클릭 시 ---
     if (e.target.classList.contains('save-edit-btn')) {
-        const color = shell.querySelector('.form-color').value;
-        const title = shell.querySelector('.form-title').value.trim();
-        const text = shell.querySelector('.form-text').value.trim();
+        // '저장' 버튼(e.target)을 기준으로 가장 가까운 부모 폼을 찾는다.
+        const formWrapper = e.target.closest('.edit-form-wrapper');
 
-        if (!title) {
-            alert('감정 제목을 입력해주세요.');
-            return;
-        }
-        await updateDoc(docRef, { color, title, text });
-        shell.classList.remove('editing'); // 수정 완료 후 폼 닫기
+// 그 폼 안에서 새로운 색상, 제목, 내용 값을 찾아낸다.
+        const newColor = formWrapper.querySelector('.form-color').value;
+        const newTitle = formWrapper.querySelector('.form-title').value;
+        const newText = formWrapper.querySelector('.form-text').value;
+
+        await updateDoc(docRef, {
+            color: newColor,
+            title: newTitle,
+            text: newText
+         });
+        shell.classList.remove('editing');
+
         // ★★★ 모든 아이템 다시 표시
         document.querySelectorAll('.emotion-list-item').forEach(item => {
             item.classList.remove('is-hidden-by-sibling');
         });
         return;
     }
+    else
 
-    // --- 3. '수정 폼 내부의 취소' 버튼을 클릭한 경우 ---
+    // --- '취소' 버튼 클릭 시 ---
     if (e.target.classList.contains('cancel-edit-btn')) {
-        shell.classList.remove('editing'); // 폼 닫기
+        shell.classList.remove('editing');
+
+        // ★★★ 모든 아이템 다시 표시
+        document.querySelectorAll('.emotion-list-item').forEach(item => {
+            item.classList.remove('is-hidden-by-sibling');
+        });
+        return;
+    }
+    else
+        // ★★★★★ 바로 이 부분! AI 버튼 클릭 감지! ★★★★★
+    if (e.target.closest('.ai-btn')) {
+        e.stopPropagation(); // 이벤트 버블링 방지!
+
+        // 1. 현재 폼에서 title과 text를 찾아낸다.
+        const formWrapper = e.target.closest('.edit-form-wrapper');
+        const title = formWrapper.querySelector('.form-title').value;
+        const text = formWrapper.querySelector('.form-text').value;
+
+        // 2. 업그레이드된 함수에 데이터를 실어서 호출!
+        await requestAiChat(title, text);
+        return; // AI 호출 후에는 다른 작업 안 하도록 함수 종료
+    }
+
+
+    // --- 폼 내부 클릭 시 닫힘 방지 ---
+    if (e.target.closest('.edit-form-wrapper')) {
         return;
     }
 
-    // --- 4. 그 외 아이템 영역을 클릭한 경우 (수정 화면 토글) ---
-    // 이미 열려있는 다른 카드가 있다면 닫아줍니다.
-    document.querySelectorAll('.emotion-item-shell.editing').forEach(item => {
-        if (item !== shell) item.classList.remove('editing');
-    });
-    // 현재 클릭한 카드의 수정 모드를 토글(열고 닫기)합니다.
-    shell.classList.toggle('editing');
+
+
+    // ★★★ 수정 화면 토글 및 다른 아이템 숨기기 로직 ★★★
+    const parentListItem = shell.closest('.emotion-list-item');
+    const allListItems = document.querySelectorAll('.emotion-list-item');
+
+    // 현재 셸의 수정 모드를 토글하고, 그 결과를 변수에 저장
+    const isNowEditing = shell.classList.toggle('editing');
+
+    if (isNowEditing) {
+        // 수정 모드가 켜졌을 때 다른 모든 아이템 숨김
+        allListItems.forEach(item => {
+            if (item !== parentListItem) {
+                item.classList.add('is-hidden-by-sibling');
+            }
+        });
+    } else {
+        // 수정 모드가 꺼졌을 때 모든 아이템 표시
+        allListItems.forEach(item => {
+            item.classList.remove('is-hidden-by-sibling');
+        });
+    }
 });
+
+// 업그레이드된 requestAiChat 함수
+async function requestAiChat(title, text) { // ID를 찾는 대신, title과 text를 직접 받는다!
+    // 로딩 시작!
+    alert('대화 준비 중...');
+
+    try {
+        const response = await fetch('http://localhost:3000/ask-emotion', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            // 직접 받은 title과 text를 body에 담아 보낸다.
+            body: JSON.stringify({ title, text }),
+        });
+
+        if (!response.ok) {
+            throw new Error('AI 서버와 연결이 좋지 않아요!');
+        }
+
+        const data = await response.json();
+        const aiResponse = data.response;
+
+        alert(`AI 답변:\n\n${aiResponse}`);
+
+    } catch (error) {
+        console.error('소환 실패...:', error);
+        alert('AI를 불러오는 데 실패했어요. 서버가 켜져 있는지 확인해보세요!');
+    }
+}
+
+
 
