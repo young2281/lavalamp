@@ -191,9 +191,9 @@ cancelEmotionBtn.addEventListener('click', () => {
     // 이전에 정의된 closeAndResetCard() 함수를 호출합니다.
     closeAndResetCard();
 });
-chatWithEmotionBtn.addEventListener('click', () => {
-    requestAiChat();
-})
+// chatWithEmotionBtn.addEventListener('click', () => {
+//     requestAiChat();
+// })
 
 // (공용 카드 안의) '저장' 버튼 클릭: '새 감정 추가' 기능만 수행합니다.
 saveEmotionBtn.addEventListener('click', async () => {
@@ -246,7 +246,7 @@ function openNewCard() {
     emotionTitleInput.value = '';
     emotionTextInput.value = '';
     emotionColorPicker.value = '#ff6905';
-    saveEmotionBtn.textContent = '저장';
+    saveEmotionBtn.textContent = 'Save';
     emotionCard.style.display = 'flex';
     addEmotionBtn.style.display = 'none';
 }
@@ -293,19 +293,19 @@ function renderEmotionItem(id, data) {
     editFormWrapper.innerHTML = `
     <div class="emotion-card-content">
         
-        <label for="emotionColorPicker">감정 색상:</label>
+        <label for="emotionColorPicker">Label Color</label>
         <input type="color" class="form-color" value="${data.color}">
 
-        <label for="emotionTitleInput">감정:</label>
+        <label for="emotionTitleInput">Mood</label>
         <input type="text" class="form-title" value="${data.title}">
 
-        <label for="emotionTextInput">내용:</label>
+        <label for="emotionTextInput">Thoughts</label>
         <textarea class="form-text" rows="4">${data.text}</textarea>
         
-        <button class="ai-btn">ai와 대화하기 🤖</button>
+<!--        <button class="ai-btn">ai와 대화하기 🤖</button>-->
         <div class="form-buttons">
-            <button class="save-edit-btn">저장</button>
-            <button class="cancel-edit-btn">취소</button>
+            <button class="save-edit-btn">Save</button>
+            <button class="cancel-edit-btn">Cancel</button>
         </div>
     </div>
     `;

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>데일리 감정일기</title>
+    <title>Daily</title>
     <link rel="stylesheet" href="daily.css">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 </head>
@@ -35,20 +35,20 @@
     <div class="journal">
         <button id="addEmotionBtn">+</button>
         <div id="emotionCard" class="emotion-card" style="display: none;">
-            <h3>감정 기록지</h3>
-            <label for="emotionColorPicker">감정 색상:</label>
+            <h3>Daily Log</h3>
+            <label for="emotionColorPicker">Label Color</label>
             <input type="color" id="emotionColorPicker" value="#ff6905">
 
-            <label for="emotionTitleInput">감정:</label>
-            <input type="text" id="emotionTitleInput" placeholder="예: 행복, 차분함, 설렘">
+            <label for="emotionTitleInput">Mood</label>
+            <input type="text" id="emotionTitleInput" >
 
-            <label for="emotionTextInput">내용:</label>
-            <textarea id="emotionTextInput" rows="5" placeholder="오늘 어떤 일이 있었나요?"></textarea>
+            <label for="emotionTextInput">Thoughts</label>
+            <textarea id="emotionTextInput" rows="5" ></textarea>
 
-            <button id="chatWithEmotionBtn"> ai 와 대화하기 🤖</button>
+<!--            <button id="chatWithEmotionBtn"> ai 와 대화하기 🤖</button>-->
 
-            <button id="saveEmotionBtn">저장</button>
-            <button id="cancelEmotionBtn">취소</button>
+            <button id="saveEmotionBtn">Save</button>
+            <button id="cancelEmotionBtn">Cancel</button>
         </div>
 
         <div id="emotionList" class="emotion-list">

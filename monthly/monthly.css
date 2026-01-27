@@ -10,15 +10,37 @@ body {
     font-family: 'Pretendard', sans-serif;
     display: flex;
     justify-content: center;
-    /* 이 부분을 center에서 flex-start로 변경합니다. */
     align-items: flex-start;
-    height: 100vh;
+    min-height: 100vh;
+    /*min-height:  */
     background-color: #000000;
     margin: 0;
     /* 내용이 길어지면 스크롤이 생기도록 padding을 추가하는 것이 좋습니다. */
     padding: 20px 0;
     box-sizing: border-box;
+    color: #e0e0e0;
 }
+
+
+.color-swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    margin-right: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.no-data {
+    font-size: 0.9em;
+    color: #888;
+}
+
+
+/* body에 .animations-on 클래스가 붙었을 때의 스타일 (변경 없음) */
+body.animations-on .date-cell[data-colors]::after {
+    opacity: 1;
+    animation-play-state: running;
+}
+
 
 /* 달력 전체 컨테이너 */
 .calendar-container {
@@ -81,7 +103,7 @@ body {
     aspect-ratio: 1; /* 정사각형 비율 유지 */
     padding: 10px 5px;
     text-align: left;
-    min-height: 100px;
+    /*min-height: 100px;*/
     border-radius: 5px;
     transition: background-color 0.3s;
     cursor: pointer;
@@ -90,84 +112,73 @@ body {
     background: rgba(255, 255, 255, 0.05); /* 반투명 배경 */
     backdrop-filter: blur(10px); /* 뒷 배경 흐림 효과 */
     border: 1px solid rgba(255, 255, 255, 0.1);
-
-    /* 내부 컨텐츠 정렬 */
-    /*display: flex;*/
-    /*!*justify-content: center;*!*/
-    /*!*align-items: center;*!*/
-    /*color: #ededed;*/
-    /*font-size: 1.2em;*/
 }
 
-/* 날짜 셀의 비어있는 칸 */
-.date-cell.empty {
-    background: transparent;
-    backdrop-filter: none;
-    border-color: transparent;
+/* 2. 날짜 숫자 스타일 (이전 폰트 스타일 복구) */
+.date-cell .day-number {
+    position: relative;
+    z-index: 2; /* 빛보다 위에 글씨가 있어야 함 */
+    font-size: 0.9em;
+    font-weight: 500;
+    color: rgba(204, 204, 204, 0.53);
+}
+.date-cell.today .day-number {
+    color: #fff;
+    font-weight: bold;
+}
+.date-cell.today {
+    border: 1px solid rgba(255, 255, 255, 0.38); /* 오늘 날짜 테두리 */
 }
 
-/* 빛나는 테두리 효과를 위한 가상 요소 */
-.date-cell::before {
+/* 3. 그라데이션 애니메이션 레이어 (::after) - 이전 디자인 복구 */
+.date-cell[data-colors]::after {
     content: '';
     position: absolute;
-    z-index: -1;
-    inset: -10px; /* 셀보다 약간 크게 설정 */
-    border: solid 70px transparent; /* 테두리 두께 */
+    z-index: -1.5;
+    inset: -20%; /* 이전 크기값 복구 */
 
-    /* JavaScript가 설정할 그라데이션 변수 */
-    /*border-image: var(--hover-gradient) 1;*/
-
-    /* 그라데이션 배경의 크기를 2배로 늘려 움직일 공간을 확보 */
-    /*background-size: 200% 200%;*/
-
-    filter: blur(30px); /* 블러 효과로 빛나는 느낌 표현 */
-
-    /* 평소에는 숨겨져 있다가 hover 시 나타남 */
-    opacity: 0;
-    transition: opacity 0.4s ease-in-out;
-
-    /* 애니메이션 설정 */
-    /*animation: a 4s linear infinite;*/
-    /*animation-play-state: paused; !* 평소에는 애니메이션 정지 *!*/
-}
-
-/* 마우스를 올렸을 때(is-glowing 클래스가 추가됐을 때)의 스타일 */
-.date-cell.is-glowing::before {
-    opacity: 1; /* 빛나는 효과 보이기 */
-    /*filter: blur(30px) brightness(1.5);*/
-    /*animation-play-state: running; !* 애니메이션 재생 *!*/
-}
-
-/* ★★★ 신규 추가: 그라데이션과 애니메이션을 담당할 '::after' ★★★ */
-.date-cell::after {
-    content: '';
-    position: absolute;
-    z-index: -1.5; /* ::before 보다 한 칸 더 뒤에 위치 */
-    inset: -20%;
-
-    /* JavaScript가 설정할 그라데이션 변수 */
-    background: var(--hover-gradient, transparent);
-    /* ★★★ 이 부분을 추가합니다 ★★★ */
-    opacity: 0; /* 평소에는 투명하게 숨김 */
-    transition: opacity 0.5s ease-out; /* 부드럽게 나타나고 사라지도록 설정 */
+    /* JS에서 심어둔 변수 */
+    background: var(--cell-gradient);
     background-size: 130% 130%;
-    filter: blur(40px);
+    filter: blur(40px); /* 이전 블러값 복구 */
 
-    /* 애니메이션 설정 */
+    /* 이전 애니메이션(a, b) 복구 */
     animation:
-            a 12s cubic-bezier(0.3, 0.2, 0.4, 0.5) infinite alternate, /* 기존 회전 및 이동 */
-            b 13s cubic-bezier(0.2, 0.5, 0.4, 0.2) infinite alternate; /* 새로운 회전 및 이동 */
-    animation-play-state: paused;
+            a 12s cubic-bezier(0.3, 0.2, 0.4, 0.5) infinite alternate,
+            b 13s cubic-bezier(0.2, 0.5, 0.4, 0.2) infinite alternate;
 
+    /* ★ 핵심 변경 1: 평소에는 숨겨둠 (기존에는 opacity 1이었음) */
+    opacity: 0;
+    animation-play-state: paused; /* 안 보일 땐 멈춰둠 */
+
+    transition: opacity 0.5s ease-out;
 }
 
-/* 마우스를 올렸을 때 애니메이션 실행 */
-.date-cell.is-glowing::after {
-    opacity: 1; /* ★ 불투명하게 만들어 그라데이션을 보여줍니다. */
+/* ---------------------------------------------------- */
+/* ★ 핵심 변경 2: 토글 로직 적용 (여기가 기능의 핵심입니다) */
+/* ---------------------------------------------------- */
+
+/* 상황 A: [토글 OFF] 상태일 때 -> 마우스를 올리면(Hover) 보임 */
+.date-cell[data-colors]:hover::after {
+    opacity: 1;
     animation-play-state: running;
 }
 
-/* 그라데이션 회전 및 이동 애니메이션 (변경 없음) */
+/* 상황 B: [토글 ON] 상태일 때 -> 마우스 안 올려도 다 보임 */
+/* body 태그에 animations-on 클래스가 있으면 강제로 켬 */
+body.animations-on .date-cell[data-colors]::after {
+    opacity: 1;
+    animation-play-state: running; /* 움직이게 할지, 멈춰둘지 선택 (현재: 움직임) */
+}
+/* ---------------------------------------------------- */
+
+
+/* 4. 애니메이션 키프레임 (이전 코드 복구 - 지우지 마세요!) */
+@property --a {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
+}
 @keyframes a {
     to {
         --a: 1turn;
@@ -176,31 +187,30 @@ body {
 }
 @keyframes b {
     to {
-        transform: rotate(-1turn); /* 반대 방향으로 회전 및 이동 */
+        transform: rotate(-1turn);
         background-position: 130% 130%;
     }
 }
 
-.date-cell .day-number {
-    font-size: 0.9em;
-    font-weight: 500;
-    color: rgba(204, 204, 204, 0.53);
-}
+/* 반응형 디자인: 화면이 좁아질 때 조정(폰화면) */
+@media (max-width: 768px) {
+    /* 모바일 화면에서는 달력 컨테이너를 좀 더 넓게 씀 */
+    .calendar-container {
+        width: 95%; /* 기존 90%에서 확장 */
+        padding: 10px; /* 패딩도 조금 줄임 */
+    }
 
-/* 다른 달의 날짜 (흐리게 처리) */
-.other-month {
-    color: #ccc;
-}
+    /* 날짜 사이 간격을 줄임 */
+    .calendar-grid {
+        gap: 5px; /* 기존 15px -> 5px로 축소 */
+    }
 
-/* 오늘 날짜 (특별하게 표시) */
-.today .day-number {
-    background-color: rgba(255, 255, 255, 0.7);
-    color: rgba(32, 32, 32, 0.61);
-    border-radius: 50%;
-    width: 24px;
-    height: 24px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-weight: bold;
+    /* 날짜 폰트 크기도 조금 줄여서 칸 안에 잘 들어오게 함 */
+    .date-cell {
+        padding: 5px 2px; /* 내부 여백 축소 */
+    }
+
+    .day-number {
+        font-size: 0.8em; /* 글자 크기 조절 */
+    }
 }

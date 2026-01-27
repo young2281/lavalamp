@@ -3,10 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>먼슬리 다이어리</title>
+  <title>Monthly</title>
   <link rel="stylesheet" href="monthly.css">
+  <link rel="stylesheet" href="../components/side-panel/side-panel.css">
 </head>
 <body>
+
+<div class="side-panel" id="side-panel">
+  <h2>메뉴</h2>
+  <div class="panel-content">
+    <div class="control-item">
+      <div class="control-label">
+        <h3>전체 애니메이션</h3>
+        <p>모든 감정 기록에 빛나는 효과를 항상 켭니다.</p>
+      </div>
+      <div class="toggle-switch">
+        <input type="checkbox" id="show-toggle" class="toggle-checkbox">
+        <label for="show-toggle" class="toggle-label"></label>
+<!--        id 이름과 for 값이 왜 같아야 되지?-->
+      </div>
+    </div>
+
+    <div class="control-item">
+      <div class="control-label">
+        <h3>월간 감정 분석</h3>
+        <p>이번 달에 기록된 감정 색상의 빈도를 보여줍니다.</p>
+      </div>
+      <div id="emotion-analysis-container">
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="hamburger-btn" id="hamburger-btn">
+  <span></span>
+  <span></span>
+  <span></span>
+</button>
 
 <div class="calendar-container">
 
@@ -16,14 +49,15 @@
     <button id="next-month-btn">&gt;</button>
   </div>
 
+
   <div class="calendar-weekdays">
-    <div>일</div>
-    <div>월</div>
-    <div>화</div>
-    <div>수</div>
-    <div>목</div>
-    <div>금</div>
-    <div>토</div>
+    <div>S</div>
+    <div>M</div>
+    <div>T</div>
+    <div>W</div>
+    <div>T</div>
+    <div>F</div>
+    <div>S</div>
   </div>
 
   <div class="calendar-grid" id="calendar-grid"></div>

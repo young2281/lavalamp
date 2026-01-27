@@ -18,8 +18,6 @@ document.getElementById("loginBtn").addEventListener("click", async () => {
 });
 
 
-// --- 2. 라바 램프 애니메이션 코드 추가 ---
-
 // 애니메이션을 넣을 부모 요소를 가져옵니다.
 const wrapperEl = document.querySelector('.landing');
 

@@ -25,7 +25,8 @@ button:hover {
 .landing {
     /* 캔버스가 이 요소를 기준으로 크기를 조절합니다. */
     width: 100vw;
-    height: 100vh;
+    min-height: 100vh;
+    /*최대한 화면 전체 높이만큼 채우기, 하지만 내용이 더 길어지면 스크롤*/
     position: relative;
 }
 
@@ -43,7 +44,7 @@ button:hover {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    min-height: 100vh;
     flex-direction: column;
     position: relative; /* 캔버스 위에 보이도록 설정 */
     z-index: 1;

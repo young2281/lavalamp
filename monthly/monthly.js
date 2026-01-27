@@ -1,28 +1,29 @@
-import { getFirestore, doc, getDoc }
+import { getFirestore, doc, getDoc,collection, query, where, getDocs, documentId }
     from "https://www.gstatic.com/firebasejs/11.7.1/firebase-firestore.js";
 import { onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
 import { app, auth } from "../firebase-config.js";
-
+import { initSidePanel } from "../components/side-panel/side-panel.js";
 const db = getFirestore(app);
 
 const calendarGrid = document.querySelector('.calendar-grid');
 const currentMonthYearSpan = document.getElementById('current-month-year');
 const prevMonthBtn = document.getElementById('prev-month-btn');
 const nextMonthBtn = document.getElementById('next-month-btn');
-
+const hamburgerBtn = document.getElementById('hamburger-btn');
+const sidePanel = document.getElementById('side-panel');
+const animationToggle = document.getElementById('animation-toggle');
+// HTML에서 정의한 id js 로 가져와 새로 선언하기
 let currentDisplayedDate = new Date();
 let currentUserId = null; // 현재 로그인한 사용자의 UID를 저장할 변수
+initSidePanel();
 
 // Firebase 인증 상태 변화를 감지하여 currentUserId 업데이트
 onAuthStateChanged(auth, async(user) => {
     if (user) {
-        // 사용자가 로그인한 경우
+        // login by user 사용자가 로그인한 경우
         currentUserId = user.uid;
         console.log("현재 로그인된 사용자 UID:", currentUserId);
-        // ★ 2. 테스트 함수를 먼저 await로 호출하여 완료될 때까지 기다림
-        // await testSpecificDocFetch();
-        // await testJournalCollectionAccess();
 
         // ★ 3. 그 다음에 renderCalendar를 await로 호출
         await renderCalendar(currentDisplayedDate);
@@ -37,38 +38,53 @@ onAuthStateChanged(auth, async(user) => {
     }
 });
 
-// ★★★ 수정된 함수: 해당 월의 모든 감정 색상 데이터를 가져오는 함수 ★★★
+
+// 해당 월의 모든 감정 색상 데이터를 가져오는 함수
 async function fetchMonthlyColors(year, month) {
     if (!currentUserId) {
         console.error("fetch 중단: currentUserId가 없습니다.");
-        return new Map();
+        return new Map(); // 빈 Map 반환?을 왜해
     }
 
     const monthStr = String(month + 1).padStart(2, '0');
-    //const yearMonthPrefix = `${year}-${monthStr}`; // "2025-07"
     const monthlyColors = new Map();
 
-    // 현재 월의 모든 날짜(1일부터 31일까지)를 순회합니다.
-    for (let day = 1; day <= 31; day++) {
-        const dayStr = String(day).padStart(2, '0');
-        const fullDate = `${year}-${monthStr}-${dayStr}`;
+    const startDate = `${year}-${monthStr}-01`;
+    const endDate = `${year}-${monthStr}-31`;
 
-        // 해당 날짜의 문서 주소를 직접 만듭니다.
-        const journalDocRef = doc(db, "users", currentUserId, "journals", fullDate);
+    try {
+        // 2. 컬렉션 참조 생성
+        const journalsRef = collection(db, "users", currentUserId, "journals");
 
-        try {
-            const docSnap = await getDoc(journalDocRef);
+        // 3. 쿼리 생성: 문서 ID(documentId)가 시작일과 종료일 사이에 있는 것만 가져옴
+        const q = query(
+            journalsRef,
+            where(documentId(), ">=", startDate),
+            where(documentId(), "<=", endDate)
+        );
 
-            // 문서가 존재하고, 그 안에 colors 필드가 있는지 확인합니다.
-            if (docSnap.exists() && docSnap.data().colors) {
-                // colors 필드(배열)를 Map에 저장합니다.
-                monthlyColors.set(fullDate, docSnap.data().colors);
+        // 4. 데이터 가져오기 (비동기 처리 - 여기서 딱 1번의 통신 발생)
+        const querySnapshot = await getDocs(q);
+
+        // 5. 가져온 데이터를 Map에 저장
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            if (data.colors) {
+                // doc.id는 "2025-01-15" 같은 날짜 문자열임
+                monthlyColors.set(doc.id, data.colors);
             }
-        } catch (error) {
-            // 개별 문서 조회 실패는 오류로 처리하지 않고 넘어갑니다.
-            // (예: 보안 규칙으로 인해 접근이 거부된 경우 등)
-        }
+        });
+
+        console.log(`[Fetch 완료] ${year}-${monthStr} 데이터 ${querySnapshot.size}건 로드됨`);
+
+    } catch (error) {
+        console.error("월별 데이터 로드 중 오류 발생:", error);
     }
+
+    // // 현재 월의 모든 날짜(1일부터 31일까지)를 순회합니다.=> 이것보다 한번에 다 가져오는게 빠름
+    // for (let day = 1; day <= 31; day++) {
+    //     }
+    // }
 
     console.log("[간소화된 fetch] 최종 생성된 Map:", monthlyColors);
     return monthlyColors;
@@ -78,7 +94,10 @@ async function fetchMonthlyColors(year, month) {
 
 // 달력 렌더링 함수
 async function renderCalendar(date) {
-    currentMonthYearSpan.textContent = `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
+    currentMonthYearSpan.textContent = date.toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric'
+    });
 
     const year = date.getFullYear();
     const month = date.getMonth(); // 0-indexed
@@ -139,7 +158,25 @@ async function renderCalendar(date) {
         });
         calendarGrid.appendChild(dateCell);
     }
-    setupGlowListeners();
+    // setupGlowListeners();
+    setAllCellGradients();
+}
+
+function setAllCellGradients() {
+    document.querySelectorAll('.date-cell[data-colors]').forEach(cell => {
+        const colorsJson = cell.dataset.colors;
+        if (colorsJson) {
+            const colors = JSON.parse(colorsJson);
+            if (colors.length > 0) {
+                // conic-gradient 생성 (부드러운 연결을 위해 colors[0]을 끝에 추가하는 것이 좋음)
+                const displayColors = colors.length > 1 ? [...colors, colors[0]] : colors;
+                const gradient = `conic-gradient(from var(--a), ${displayColors.join(', ')})`;
+
+                // CSS 변수에 즉시 할당하여 화면에 바로 보이게 함
+                cell.style.setProperty('--cell-gradient', gradient);
+            }
+        }
+    });
 }
 
 // 이전/다음 달 버튼 이벤트 리스너
@@ -155,43 +192,6 @@ nextMonthBtn.addEventListener('click', () => {
     renderCalendar(currentDisplayedDate);
 });
 
-// ★★★ 신규 함수: 모든 날짜 셀에 호버 이벤트를 설정하는 함수 ★★★
-function setupGlowListeners() {
-    document.querySelectorAll('.date-cell:not(.empty)').forEach(cell => {
-        cell.addEventListener('mouseenter', (event) => {
-            const cell = event.currentTarget;
-            const colorsJson = cell.dataset.colors;
-
-            // ★ 디버깅 3: 마우스를 올린 셀의 data-colors 속성 값을 확인합니다.
-            console.log('마우스 올림! data-colors:', colorsJson);
-
-
-            // 저장된 색상이 있을 때만 효과 적용
-            if (colorsJson) {
-                const colors = JSON.parse(colorsJson);
-                if (colors.length > 0) {
-                    // 코닉 그라디언트 문자열 생성
-                    // (마지막에 첫 색상을 한번 더 넣어주면 색이 끊기지 않고 부드럽게 연결됨)
-                    const gradient = `conic-gradient(from var(--a), ${colors.join(', ')})`;
-
-                    // ★ 디버깅 4: 생성된 그라디언트 문자열이 올바른지 확인합니다.
-                    console.log('생성된 그라디언트:', gradient);
-
-                    // CSS 변수('--hover-gradient')에 동적으로 생성한 그라디언트 할당
-                    cell.style.setProperty('--hover-gradient', gradient);
-
-                    // 'is-glowing' 클래스를 추가하여 애니메이션 활성화
-                    cell.classList.add('is-glowing');
-                }
-            }
-        });
-
-        cell.addEventListener('mouseleave', (event) => {
-            // 마우스가 벗어나면 클래스를 제거하여 효과 숨김
-            event.currentTarget.classList.remove('is-glowing');
-        });
-    });
-}
 
 
 
