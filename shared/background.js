@@ -1,23 +1,3 @@
-import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.7.1/firebase-auth.js";
-import { app } from "../firebase-config.js";
-
-const auth = getAuth(app);
-const provider = new GoogleAuthProvider();
-
-console.log("login.js loaded");
-
-document.getElementById("loginBtn").addEventListener("click", async () => {
-    try {
-        const result = await signInWithPopup(auth, provider);
-        alert(`Welcome, ${result.user.displayName}`);
-        window.location.href = "../monthly/monthly.html";
-    } catch (e) {
-        console.error(e);
-        alert("Login failed: " + e.message);
-    }
-});
-
-
 // 애니메이션을 넣을 부모 요소를 가져옵니다.
 const wrapperEl = document.querySelector('.landing');
 
